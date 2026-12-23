@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">ANKUSH AI</string>
+    <string name="ai_badge_label">AI Companion • Not human</string>
+    <string name="sign_in_google">Continue with Google</string>
+    <string name="tagline">Warm, empathetic Hindi &amp; English AI companion</string>
+    <string name="cd_companion_orb">ANKUSH AI companion orb</string>
+    <string name="cd_send_message">Send message</string>
+    <string name="cd_mic_start">Start voice input</string>
+    <string name="cd_mic_stop">Stop listening</string>
+    <string name="cd_speaker_toggle">Toggle AI voice output</string>
+    <string name="cd_new_chat">Start new chat</string>
+    <string name="cd_settings">Open settings</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_delete">Delete item</string>
+    <string name="cd_edit">Edit item</string>
+    <string name="cd_speak_message">Read message aloud</string>
+</resources>

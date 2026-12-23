@@ -1,0 +1,6 @@
+{
+  "name": "ANKUSH AI",
+  "description": "A premium dark Hindi & English AI companion app with voice chat, selectable personalities, and consent-based long-term memory powered by Firebase free-tier services.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

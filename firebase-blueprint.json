@@ -1,0 +1,225 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User preferences, AI personality/voice settings, and explicit memory consent state.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase user UID owning this profile."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Preferred name the AI companion uses to greet the user."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["ENGLISH", "HINDI", "HINGLISH"],
+          "description": "Preferred conversation and voice language."
+        },
+        "voiceGender": {
+          "type": "string",
+          "enum": ["FEMALE", "MALE"],
+          "description": "Preferred on-device TTS voice profile."
+        },
+        "personalityMode": {
+          "type": "string",
+          "enum": ["FRIENDLY", "CARING", "ROMANTIC", "FUNNY", "SERIOUS", "ALL_IN_ONE"],
+          "description": "Selected AI companion personality mode."
+        },
+        "autoSpeakReplies": {
+          "type": "boolean",
+          "description": "Whether voice replies are automatically spoken aloud via TTS."
+        },
+        "memoryConsentGranted": {
+          "type": "boolean",
+          "description": "Explicit user opt-in consent for long-term memory storage and recall."
+        },
+        "onboardingCompleted": {
+          "type": "boolean",
+          "description": "Whether initial companion onboarding has been completed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "preferredLanguage",
+        "voiceGender",
+        "personalityMode",
+        "autoSpeakReplies",
+        "memoryConsentGranted",
+        "onboardingCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Metadata summary for a saved chat thread.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short display title derived from the first user message."
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "description": "Brief preview of the latest message."
+        },
+        "personalityMode": {
+          "type": "string",
+          "enum": ["FRIENDLY", "CARING", "ROMANTIC", "FUNNY", "SERIOUS", "ALL_IN_ONE"],
+          "description": "Personality mode active for this conversation."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["ENGLISH", "HINDI", "HINGLISH"],
+          "description": "Language setting active for this conversation."
+        },
+        "messageCount": {
+          "type": "integer",
+          "description": "Approximate count of messages in the thread."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "lastMessagePreview",
+        "personalityMode",
+        "language",
+        "messageCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Single message turn within a user conversation.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["USER", "MODEL"],
+          "description": "Speaker role for this turn."
+        },
+        "text": {
+          "type": "string",
+          "description": "Message body text."
+        },
+        "personalityMode": {
+          "type": "string",
+          "enum": ["FRIENDLY", "CARING", "ROMANTIC", "FUNNY", "SERIOUS", "ALL_IN_ONE"],
+          "description": "Personality mode used when this message was exchanged."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["ENGLISH", "HINDI", "HINGLISH"],
+          "description": "Language active when this message was exchanged."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "role",
+        "text",
+        "personalityMode",
+        "language",
+        "createdAt"
+      ]
+    },
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "Explicitly consented long-term memory entry controlled by the user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID."
+        },
+        "content": {
+          "type": "string",
+          "description": "User-readable fact or preference."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["PREFERENCE", "GOAL", "FACT", "INTEREST", "RELATIONSHIP", "STYLE"],
+          "description": "Memory category label."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["USER_ADDED", "AI_SUGGESTED"],
+          "description": "How this memory entry was added."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "content",
+        "category",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user settings and memory consent document isolated by UID."
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "User-owned conversation history threads."
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "User-owned message turns within a conversation thread."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryItem" },
+      "description": "User-owned long-term memory facts stored only with explicit user consent."
+    }
+  }
+}

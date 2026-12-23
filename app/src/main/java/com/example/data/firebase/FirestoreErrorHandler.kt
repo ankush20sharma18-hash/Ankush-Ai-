@@ -1,0 +1,78 @@
+package com.example.data.firebase
+
+import android.util.Log
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.CancellationException
+import org.json.JSONArray
+import org.json.JSONObject
+
+enum class OperationType(val value: String) {
+    CREATE("create"),
+    UPDATE("update"),
+    DELETE("delete"),
+    LIST("list"),
+    GET("get"),
+    WRITE("write"),
+}
+
+fun handleFirestoreError(
+    exception: Throwable,
+    operationType: OperationType,
+    path: String?
+): String {
+    val causes = generateSequence(exception) { it.cause }
+    val rootError = causes.firstOrNull { it is FirebaseFirestoreException }
+        ?: causes.firstOrNull { it !is CancellationException }
+        ?: exception
+
+    val currentUser = try {
+        FirebaseAuth.getInstance().currentUser
+    } catch (_: Exception) {
+        null
+    }
+
+    val providerInfoList = currentUser?.providerData?.map { provider ->
+        JSONObject().apply {
+            put("providerId", provider.providerId)
+            put("email", provider.email)
+        }
+    } ?: emptyList()
+
+    val authInfoJson = JSONObject().apply {
+        put("userId", currentUser?.uid)
+        put("email", currentUser?.email)
+        put("emailVerified", currentUser?.isEmailVerified)
+        put("tenantId", currentUser?.tenantId)
+        put("providerInfo", JSONArray(providerInfoList))
+    }
+
+    val errorInfoJson = JSONObject().apply {
+        put("error", rootError.message ?: rootError.toString())
+        put("operationType", operationType.value)
+        put("path", path)
+        put("authInfo", authInfoJson)
+    }
+
+    val jsonString = errorInfoJson.toString()
+    Log.e("FirestoreError", "Firestore Error: $jsonString")
+    return jsonString
+}
+
+fun userFriendlyFirestoreMessage(error: Throwable, fallback: String): String {
+    val firestoreError = generateSequence(error) { it.cause }
+        .filterIsInstance<FirebaseFirestoreException>()
+        .firstOrNull()
+    val raw = (firestoreError?.message ?: error.message).orEmpty()
+    val lower = raw.lowercase()
+    return when {
+        "quota exceeded" in lower || "resource_exhausted" in lower ->
+            "Daily free-tier Firestore quota reached. Quota resets tomorrow."
+        firestoreError?.code == FirebaseFirestoreException.Code.UNAVAILABLE ||
+            "offline" in lower || "network" in lower ->
+            "You appear offline. Changes will sync when connection returns."
+        firestoreError?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+            "Permission denied while accessing your cloud data. Please sign in again."
+        else -> fallback
+    }
+}
