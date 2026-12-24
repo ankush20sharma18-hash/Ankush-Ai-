@@ -49,3 +49,9 @@ jobs:
           if-no-files-found: error
           retention-days: 30
           
+      - name: Install Android Platform 37
+        run: |
+          sdkmanager --install "platforms;android-37.0"
+          mkdir -p "$ANDROID_SDK_ROOT/platforms"
+          ln -sfn android-37.0 "$ANDROID_SDK_ROOT/platforms/android-37"
+          
