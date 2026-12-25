@@ -3,7 +3,6 @@ package com.example
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.firebase.buildCompanionSystemPrompt
-import com.example.data.firebase.buildCompanionSystemPrompt
 import com.example.data.firebase.mapAiErrorToUserMessage
 import com.example.data.model.LanguagePreference
 import com.example.data.model.MemoryCategory
