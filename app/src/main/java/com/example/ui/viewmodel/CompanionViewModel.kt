@@ -1,5 +1,6 @@
 package com.example.ui.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.firebase.CompanionAiGateway
@@ -372,6 +373,7 @@ class CompanionViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                Log.e("CompanionViewModel", "AI reply generation failed", e)
                 _generationState.value = GenerationState.Error(
                     message = mapAiErrorToUserMessage(e),
                     failedPrompt = text

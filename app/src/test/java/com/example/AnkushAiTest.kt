@@ -2,8 +2,10 @@ package com.example
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.example.data.firebase.buildAlternatingChatHistory
 import com.example.data.firebase.buildCompanionSystemPrompt
 import com.example.data.firebase.mapAiErrorToUserMessage
+import com.example.data.model.ChatMessage
 import com.example.data.model.LanguagePreference
 import com.example.data.model.MemoryCategory
 import com.example.data.model.MemorySource
@@ -92,5 +94,20 @@ class AnkushAiTest {
             activeModelName = "gemini-3.5-flash-lite"
         )
         assertTrue(fallbackPrompt.contains("Google Gemini (gemini-3.5-flash-lite)"))
+    }
+
+    @Test
+    fun `chat history sanitizer drops leading model, merges consecutive roles, and strips trailing user turn`() {
+        val raw = listOf(
+            ChatMessage(id = "1", role = MessageRole.MODEL.name, text = "stale model reply"),
+            ChatMessage(id = "2", role = MessageRole.USER.name, text = "first user"),
+            ChatMessage(id = "3", role = MessageRole.USER.name, text = "second user after failure"),
+            ChatMessage(id = "4", role = MessageRole.MODEL.name, text = "   "),
+            ChatMessage(id = "5", role = MessageRole.MODEL.name, text = "valid reply"),
+            ChatMessage(id = "6", role = MessageRole.USER.name, text = "pending user turn")
+        )
+
+        val cleaned = buildAlternatingChatHistory(raw)
+        assertEquals(listOf("user", "model"), cleaned.map { it.role })
     }
 }

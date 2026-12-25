@@ -133,7 +133,7 @@ class FirebaseAiCompanionService : CompanionAiGateway {
         modelName = modelName,
         generationConfig = generationConfig {
             temperature = 0.85f
-            maxOutputTokens = 1024
+            maxOutputTokens = 2048
             thinkingConfig = thinkingConfig {
                 thinkingLevel = level
             }
@@ -209,11 +209,8 @@ class FirebaseAiCompanionService : CompanionAiGateway {
             activeModelName = FALLBACK_MODEL
         )
 
-        // Build clean alternating history capped to recent 18 messages to conserve free-tier quota
-        val recentHistory: List<Content> = history.takeLast(18).map { msg ->
-            val roleName = if (msg.roleEnum == MessageRole.USER) "user" else "model"
-            content(roleName) { text(msg.text) }
-        }
+        // Build clean alternating [user, model, ...] history ending on model so failed turns never break startChat.
+        val recentHistory: List<Content> = buildAlternatingChatHistory(history)
 
         val primary = createChatModel(PRIMARY_MODEL, ThinkingLevel.LOW, primarySystemPrompt)
         val fallback = createChatModel(FALLBACK_MODEL, ThinkingLevel.MINIMAL, fallbackSystemPrompt)
@@ -296,6 +293,28 @@ fun mapAiErrorToUserMessage(error: Throwable): String {
             "AI servers are busy right now. Please try again in a few seconds."
         else -> message.ifBlank { "Unable to reach ANKUSH AI right now. Please try again." }
     }
+}
+
+internal fun buildAlternatingChatHistory(
+    history: List<ChatMessage>,
+    maxMessages: Int = 18
+): List<Content> {
+    val cleaned = mutableListOf<Content>()
+    for (msg in history.takeLast(maxMessages)) {
+        val text = msg.text.trim()
+        if (text.isEmpty()) continue
+        val roleName = if (msg.roleEnum == MessageRole.USER) "user" else "model"
+        if (cleaned.isEmpty() && roleName == "model") continue
+        if (cleaned.lastOrNull()?.role == roleName) {
+            cleaned[cleaned.lastIndex] = content(roleName) { text(text) }
+        } else {
+            cleaned.add(content(roleName) { text(text) })
+        }
+    }
+    if (cleaned.lastOrNull()?.role == "user") {
+        cleaned.removeAt(cleaned.lastIndex)
+    }
+    return cleaned
 }
 
 internal fun buildCompanionSystemPrompt(
