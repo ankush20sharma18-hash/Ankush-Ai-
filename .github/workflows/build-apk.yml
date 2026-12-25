@@ -30,19 +30,19 @@ jobs:
           java-version: '21'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0'
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+
+      - name: Verify installed Android SDK packages
+        run: |
+          SDK_DIR="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          ls -1 "$SDK_DIR/platforms" "$SDK_DIR/build-tools"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-
-      - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses > /dev/null 2>&1 || true
-
-      - name: Install Android SDK Platform 37.0 and Build Tools
-        run: |
-          sdkmanager --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
-          SDK_DIR="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          ls -1 "$SDK_DIR/platforms" "$SDK_DIR/build-tools"
 
       - name: Verify Gradle wrapper and Firebase config presence
         run: |
