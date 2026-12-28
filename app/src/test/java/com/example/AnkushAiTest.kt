@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.firebase.buildAlternatingChatHistory
 import com.example.data.firebase.buildCompanionSystemPrompt
+import com.example.data.firebase.getAppCheckDebugToken
 import com.example.data.firebase.mapAiErrorToUserMessage
 import com.example.data.model.ChatMessage
 import com.example.data.model.LanguagePreference
@@ -109,5 +110,11 @@ class AnkushAiTest {
 
         val cleaned = buildAlternatingChatHistory(raw)
         assertEquals(listOf("user", "model"), cleaned.map { it.role })
+    }
+
+    @Test
+    fun `app check debug token reader is strictly read only and returns null when absent`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertEquals(null, getAppCheckDebugToken(context))
     }
 }

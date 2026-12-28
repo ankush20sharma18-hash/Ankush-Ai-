@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,14 +18,19 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -38,16 +45,22 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.R
+import com.example.data.firebase.ensureAndReadAppCheckDebugToken
+import com.example.data.firebase.getAppCheckDebugToken
 import com.example.data.model.LanguagePreference
 import com.example.data.model.PersonalityMode
 import com.example.data.model.UserProfile
@@ -322,6 +335,9 @@ fun SettingsScreen(
                     )
                 }
             }
+            if (BuildConfig.DEBUG) {
+                AppCheckDebugTokenCard()
+            }
             Spacer(modifier = Modifier.height(16.dp))
         }
     }
@@ -378,5 +394,128 @@ fun SettingsScreen(
             },
             dismissButton = { TextButton(onClick = { confirmDeleteAccount = false }) { Text("Cancel") } }
         )
+    }
+}
+
+@Composable
+private fun AppCheckDebugTokenCard() {
+    val context = LocalContext.current
+    var debugToken by remember(context) { mutableStateOf(getAppCheckDebugToken(context)) }
+    var isLoading by remember { mutableStateOf(debugToken.isNullOrBlank()) }
+    var revealed by remember { mutableStateOf(false) }
+    var copied by remember { mutableStateOf(false) }
+
+    LaunchedEffect(context) {
+        if (debugToken.isNullOrBlank()) {
+            isLoading = true
+            ensureAndReadAppCheckDebugToken(context) { token ->
+                debugToken = token
+                isLoading = false
+            }
+        }
+    }
+
+    GlassCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.BugReport,
+                    contentDescription = null,
+                    tint = ElectricBlue
+                )
+                Text(
+                    text = "App Check Debug Token (Debug Only)",
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+            Text(
+                text = "Reads the real token created by Firebase DebugAppCheckProvider on this phone. Register it in Firebase Console → App Check → Apps → Manage debug tokens. Hidden in release builds.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (isLoading) {
+                Text(
+                    text = "Reading token from Firebase App Check...",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ElectricBlue
+                )
+            } else if (debugToken.isNullOrBlank()) {
+                Text(
+                    text = "No token stored yet. Send one message in Chat (even if it returns HTTP 403), then tap Refresh.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ErrorRose
+                )
+                OutlinedButton(
+                    onClick = {
+                        isLoading = true
+                        copied = false
+                        ensureAndReadAppCheckDebugToken(context) { token ->
+                            debugToken = token
+                            isLoading = false
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_refresh_debug_token_button")
+                ) {
+                    Text("Refresh Token")
+                }
+            } else {
+                val tokenValue = debugToken!!
+                SelectionContainer {
+                    Text(
+                        text = if (revealed) tokenValue else "••••••••-••••-••••-••••-••••••••••••",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.testTag("settings_debug_token_value")
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { revealed = !revealed },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("settings_toggle_debug_token_button")
+                    ) {
+                        Icon(
+                            imageVector = if (revealed) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (revealed) "Hide" else "Show")
+                    }
+                    Button(
+                        onClick = {
+                            val clipboard = context.getSystemService(ClipboardManager::class.java)
+                            clipboard?.setPrimaryClip(
+                                ClipData.newPlainText("App Check Debug Token", tokenValue)
+                            )
+                            copied = true
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("settings_copy_debug_token_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ContentCopy,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (copied) "Copied!" else "Copy Token")
+                    }
+                }
+            }
+        }
     }
 }
